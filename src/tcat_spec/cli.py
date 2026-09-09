@@ -138,7 +138,7 @@ SPEC = Tool(
     hashed_parameters=_spec_hashed,
     artifact_name=_spec_name,
     default_durability="durable",
-    notes="tcat-analysis-coox. Validates against the standard and checks discopt "
+    notes="tcat-campaign-coox. Validates against the standard and checks discopt "
           "can build the mechanism before committing it.",
 )
 
