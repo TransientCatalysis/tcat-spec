@@ -26,7 +26,7 @@ import argparse
 import json
 from pathlib import Path
 from tcat_spec import __version__  # noqa: E402
-from tcat_analysis.sdk.contract import RunContext, Tool, ToolError, entry_point
+from tcat_tool.sdk.contract import RunContext, Tool, ToolError, entry_point
 from tcat_kinetics import mechanism as mech_mod
 from tcat_kinetics._cli import SPOKE, _short_name  # noqa: F401
 
@@ -78,7 +78,7 @@ def _spec(ctx: RunContext) -> None:
     path = Path(ctx.args.spec).resolve()
     document = json.loads(path.read_text(encoding="utf-8"))
 
-    from tcat_standard import validate_model_spec
+    from tcat_data import validate_model_spec
 
     report = validate_model_spec(document)
     if not report.ok:
