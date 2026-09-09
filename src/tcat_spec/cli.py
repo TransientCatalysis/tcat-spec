@@ -37,6 +37,15 @@ def _spec_arguments(p: argparse.ArgumentParser) -> None:
                         "minting a specification's first id is what this does)")
 
 
+#: Fields of a specification that describe it to a READER and do not change what
+#: it computes. Everything not listed here enters the artifact id.
+SPEC_PROSE = frozenset({
+    "name", "description", "notes", "derivation", "derived_from",
+    "reaction_system", "access_status", "license", "schema_version",
+    "extensions", "$comment",
+})
+
+
 def _spec_hashed(args, params: dict) -> dict:
     """Hash the specification body itself.
 
@@ -49,9 +58,13 @@ def _spec_hashed(args, params: dict) -> dict:
     out = dict(params)
     document = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     out.setdefault("spec_id", document.get("spec_id", "unknown"))
-    body = {k: v for k, v in document.items()
-            if k in ("family", "mechanism", "architecture", "library",
-                     "free_parameters", "parameter_transform")}
+    # DENY-list the prose; hash everything else. This used to ALLOW-list six keys,
+    # and `reactor` and `thermodynamics` were not among them -- so two committed
+    # specs differing only in the reactor model had byte-identical hashed bodies
+    # and were kept apart by their spec_id strings alone (CLAUDE.md fragile 50).
+    # A new science block is hashed by default now; a new prose field has to be
+    # added here, and forgetting to costs a re-hash rather than a collision.
+    body = {k: v for k, v in document.items() if k not in SPEC_PROSE}
     out.setdefault("specification", body)
     return out
 
@@ -106,6 +119,9 @@ def _spec(ctx: RunContext) -> None:
 SPEC = Tool(
     spoke=SPOKE,
     version=__version__,
+    # The tcat-* libraries whose source is part of this tool's identity. Declared,
+    # and a test asserts the declaration covers the measured import closure.
+    libraries=("tcat_kinetics",),
     name="tcat-spec",
     prefix="spec",
     help="Register a model specification -- a mechanism -- as an artifact.",
