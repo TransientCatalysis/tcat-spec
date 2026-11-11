@@ -65,7 +65,7 @@ def _spec_hashed(args, params: dict) -> dict:
     # DENY-list the prose; hash everything else. This used to ALLOW-list six keys,
     # and `reactor` and `thermodynamics` were not among them -- so two committed
     # specs differing only in the reactor model had byte-identical hashed bodies
-    # and were kept apart by their spec_id strings alone (CLAUDE.md fragile 50).
+    # and were kept apart by their spec_id strings alone.
     # A new science block is hashed by default now; a new prose field has to be
     # added here, and forgetting to costs a re-hash rather than a collision.
     body = {k: v for k, v in document.items() if k not in SPEC_PROSE}
