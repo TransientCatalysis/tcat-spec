@@ -18,7 +18,7 @@ from pathlib import Path
 from tcat_spec import __version__  # noqa: E402
 from tcat_tool.sdk.contract import RunContext, Tool, ToolError, entry_point
 from tcat_kinetics import mechanism as mech_mod
-from tcat_kinetics._cli import _short_name  # noqa: F401
+from tcat_tool.sdk import short_name
 
 #: This repository, stamped into every record this tool writes (not hashed:
 #: the identity is the source digest; this says where that source lives).
@@ -107,7 +107,7 @@ def _spec_hashed(args, params: dict) -> dict:
 
 def _spec_name(args, _inputs) -> str:
     document = json.loads(Path(args.spec).read_text(encoding="utf-8"))
-    return _short_name(document.get("spec_id", "spec"))
+    return short_name(document.get("spec_id", "spec"))
 
 
 def _spec(ctx: RunContext) -> None:
