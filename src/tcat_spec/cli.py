@@ -25,6 +25,18 @@ from tcat_kinetics._cli import _short_name  # noqa: F401
 SPOKE = "tcat-spec"
 
 
+#: The balance check needs discopt-mkm, which is published on GitHub only and so
+#: cannot be a package dependency of a PyPI-ready distribution. Its absence is a
+#: named refusal with the install line, not an ImportError traceback.
+DISCOPT_MKM_INSTALL = (
+    'pip install "git+https://github.com/jkitchin/discopt-mkm@'
+    '9e0af16189c4e1c7dfb90dc626062ddc31906e3f"')
+DISCOPT_MISSING = (
+    "discopt-mkm is not installed. tcat-spec checks a microkinetic mechanism's element "
+    "and site balance with it before minting an id, and does not mint without that "
+    f"check. Install it (GitHub only, not on PyPI): {DISCOPT_MKM_INSTALL}")
+
+
 def _spec_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--spec", required=True, metavar="PATH",
                    help="model-spec document to register (the boundary exception: "
@@ -32,12 +44,39 @@ def _spec_arguments(p: argparse.ArgumentParser) -> None:
 
 
 #: Fields of a specification that describe it to a READER and do not change what
-#: it computes. Everything not listed here enters the artifact id.
+#: it computes. Everything not listed here enters the artifact id. Only TOP-LEVEL
+#: keys are listed: prose nested inside a science block (a step's `notes`, a
+#: bound's `derivation`) is hashed with the block, by design -- telling prose from
+#: science inside a block would need a per-block schema reading, and a wrong
+#: guess there is a collision, where hashing a sentence costs only a re-hash.
 SPEC_PROSE = frozenset({
     "name", "description", "notes", "derivation", "derived_from",
     "reaction_system", "access_status", "license", "schema_version",
-    "extensions", "$comment",
+    "$comment",
 })
+
+#: `extensions` is HASHED except for this one key. Downstream tools read science
+#: there (a band hypothesis's `bands`, `gas_species`, `gas_temperature`; a reduced
+#: specification's `parameter_lineage`), so two specifications differing only in
+#: their extensions are two computations. `artifact_id` is this tool's own stamp
+#: on the committed copy; excluding it means re-registering a committed copy
+#: returns the id it already carries.
+EXTENSION_STAMP = "artifact_id"
+
+
+def _hashed_body(document: dict) -> dict:
+    """The specification as it enters the id: everything but its top-level prose,
+    with `extensions` kept minus this tool's own stamp (dropped when nothing else
+    is left, so a stamped copy and its unstamped original are one id)."""
+    body = {k: v for k, v in document.items() if k not in SPEC_PROSE}
+    extensions = body.pop("extensions", None)
+    if isinstance(extensions, dict):
+        kept = {k: v for k, v in extensions.items() if k != EXTENSION_STAMP}
+        if kept:
+            body["extensions"] = kept
+    elif extensions is not None:
+        body["extensions"] = extensions
+    return body
 
 
 def _spec_hashed(args, params: dict) -> dict:
@@ -48,19 +87,27 @@ def _spec_hashed(args, params: dict) -> dict:
     reversibility flag get different ids with nobody coordinating to make that
     true -- which is exactly what a curated name registry was there to guarantee,
     and could only guarantee by review.
+
+    Both hashed keys are READ FROM THE DOCUMENT and assigned, never defaulted: a
+    `--param specification=...` or `--param spec_id=...` would otherwise replace
+    the body that enters the id while the tool registered the file. This tool
+    takes no `--param` at all, so any is refused by name rather than hashed and
+    ignored.
     """
-    out = dict(params)
+    if params:
+        raise ToolError(
+            f"tcat-spec takes no --param; got {sorted(params)}. What enters the id "
+            "(`specification`, `spec_id`) is read from the --spec document itself, "
+            "so a parameter could only contradict the file being registered.")
     document = json.loads(Path(args.spec).read_text(encoding="utf-8"))
-    out.setdefault("spec_id", document.get("spec_id", "unknown"))
     # DENY-list the prose; hash everything else. This used to ALLOW-list six keys,
     # and `reactor` and `thermodynamics` were not among them -- so two committed
     # specs differing only in the reactor model had byte-identical hashed bodies
     # and were kept apart by their spec_id strings alone.
     # A new science block is hashed by default now; a new prose field has to be
     # added here, and forgetting to costs a re-hash rather than a collision.
-    body = {k: v for k, v in document.items() if k not in SPEC_PROSE}
-    out.setdefault("specification", body)
-    return out
+    return {"spec_id": document.get("spec_id", "unknown"),
+            "specification": _hashed_body(document)}
 
 
 def _spec_name(args, _inputs) -> str:
@@ -88,9 +135,14 @@ def _spec(ctx: RunContext) -> None:
     if document.get("family") == "microkinetic":
         parsed = mech_mod.from_document(document)
         ctx.log(parsed.describe())
-        checked = mech_mod.validate_with_discopt(
-            parsed, [1.0] * parsed.n_constants, 500.0
-        )
+        try:
+            checked = mech_mod.validate_with_discopt(
+                parsed, [1.0] * parsed.n_constants, 500.0
+            )
+        except ModuleNotFoundError as exc:
+            if not str(exc.name or "").startswith("discopt"):
+                raise
+            raise ToolError(DISCOPT_MISSING) from None
         if not checked["ok"]:
             raise ToolError(
                 "discopt-mkm rejects this mechanism (element or site balance): "

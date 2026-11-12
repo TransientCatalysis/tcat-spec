@@ -12,13 +12,16 @@ license = { text = "MIT" }
 authors = [{ name = "A. J. Medford", email = "ajm@gatech.edu" }]
 # The tool standard for the SDK and declarations; tcat-* siblings are on GitHub, not
 # PyPI -- install them from git first (CI shows the order), or editable from a checkout.
+# Every run also needs discopt-mkm (the balance check), which is published on GitHub
+# only and so cannot be listed here: the README gives the install line, and the tool
+# refuses by name without it.
 dependencies = [
-    "tcat-tool-standard>=0.5",
+    "tcat-tool-standard>=0.6.1",
+    "tcat-data-standard>=0.11",
     "tcat-kinetics>=0.1",
 ]
 
 [project.optional-dependencies]
-fit = ["numpy"]
 dev = ["pytest>=7"]
 
 [project.scripts]

@@ -8,15 +8,39 @@ A **tool spoke**: one CLI, `tcat-spec`, implementing the declared tool `tcat-spe
 
 ```bash
 pip install "git+https://github.com/TransientCatalysis/tcat-data-standard.git@main"
-pip install "git+https://github.com/TransientCatalysis/tcat-tool-standard.git@main"   # private: token
+pip install "git+https://github.com/TransientCatalysis/tcat-tool-standard.git@main"
 pip install "git+https://github.com/TransientCatalysis/tcat-kinetics.git@main"
-pip install -e ".[fit,dev]"
+pip install "git+https://github.com/jkitchin/discopt-mkm@9e0af16189c4e1c7dfb90dc626062ddc31906e3f"
+pip install -e ".[dev]"
 ```
+
+`discopt-mkm` is a runtime requirement, not an option: before minting an id, `tcat-spec`
+checks a microkinetic mechanism's element and site balance with it. It is published on
+GitHub only, so it cannot be a package dependency; without it the tool refuses by name and
+prints the install line above.
 
 ```bash
 tcat-spec --version
 tcat-conform tcat-spec --as tcat-spec   # the gate
 ```
+
+## What enters the id
+
+The id is a content hash of the specification minus its top-level prose: `name`,
+`description`, `notes`, `derivation`, `derived_from`, `reaction_system`, `access_status`,
+`license`, `schema_version` and `$comment`. Everything else is hashed, including:
+
+- `extensions`, minus the `artifact_id` this tool stamps into the committed copy. Downstream
+  tools read science there (a band hypothesis's bands, a reduced specification's parameter
+  lineage), so two specifications differing only in their extensions are two computations.
+  Re-registering a committed copy returns the id it already carries.
+- prose NESTED inside a science block (a step's `notes`, a bound's `derivation`). This is by
+  design: telling prose from science inside a block would need a per-block reading of the
+  schema, and a wrong guess there is two mechanisms under one id, where hashing a sentence
+  costs only a re-hash.
+
+`tcat-spec` takes no `--param`: both hashed values are read from the `--spec` document, and a
+parameter could only contradict the file being registered, so any `--param` is refused.
 
 ## Where it came from
 
