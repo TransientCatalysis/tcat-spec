@@ -91,14 +91,9 @@ def _spec_hashed(args, params: dict) -> dict:
     Both hashed keys are READ FROM THE DOCUMENT and assigned, never defaulted: a
     `--param specification=...` or `--param spec_id=...` would otherwise replace
     the body that enters the id while the tool registered the file. This tool
-    takes no `--param` at all, so any is refused by name rather than hashed and
-    ignored.
+    takes no `--param` at all (`known_parameters=()`: the SDK refuses any by name
+    before this runs), so the assignment is belt and braces.
     """
-    if params:
-        raise ToolError(
-            f"tcat-spec takes no --param; got {sorted(params)}. What enters the id "
-            "(`specification`, `spec_id`) is read from the --spec document itself, "
-            "so a parameter could only contradict the file being registered.")
     document = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     # DENY-list the prose; hash everything else. This used to ALLOW-list six keys,
     # and `reactor` and `thermodynamics` were not among them -- so two committed
@@ -178,6 +173,9 @@ SPEC = Tool(
     max_inputs=0,
     add_arguments=_spec_arguments,
     hashed_parameters=_spec_hashed,
+    # What enters the id (`specification`, `spec_id`) is read from the --spec
+    # document; a --param could only contradict the file being registered.
+    known_parameters=(),
     artifact_name=_spec_name,
     default_durability="durable",
     notes="Validates against the standard and checks discopt "

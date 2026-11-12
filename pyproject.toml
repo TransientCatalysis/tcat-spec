@@ -16,7 +16,7 @@ authors = [{ name = "A. J. Medford", email = "ajm@gatech.edu" }]
 # only and so cannot be listed here: the README gives the install line, and the tool
 # refuses by name without it.
 dependencies = [
-    "tcat-tool-standard>=0.6.1",
+    "tcat-tool-standard>=0.7",
     "tcat-data-standard>=0.11",
     "tcat-kinetics>=0.1",
 ]

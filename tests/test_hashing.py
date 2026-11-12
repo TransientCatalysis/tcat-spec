@@ -94,7 +94,7 @@ def test_prose_nested_inside_a_science_block_is_hashed_by_design(tmp_path):
 def test_no_param_can_reach_the_hash(tmp_path, param):
     """`--param specification=` used to REPLACE the hashed body through
     `setdefault`, so one id named a file it did not hash; any --param is refused."""
-    with pytest.raises(ToolError, match="takes no --param"):
+    with pytest.raises(ToolError, match="unknown parameter"):
         _plan(tmp_path, DOCUMENT, param)
 
 
