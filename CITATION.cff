@@ -4,8 +4,8 @@ title: "tcat-spec: register a model specification (a mechanism, an architecture,
 abstract: >-
   Implements the declared tool `tcat-spec`.
 type: software
-version: 0.1.0
-date-released: "2026-09-09"
+version: 0.2.0
+date-released: "2026-11-12"
 license: MIT
 repository-code: "https://github.com/TransientCatalysis/tcat-spec"
 keywords:
